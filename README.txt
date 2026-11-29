@@ -3,7 +3,7 @@ Contributors: mdshuvo, addonmaster
 Tags: infinite scroll, load more, ajax load more, ajax pagination, woocommerce
 Requires at least: 5.8
 Tested up to: 7.1
-Stable tag: 3.3.10
+Stable tag: 3.6.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -30,7 +30,7 @@ Start from a selector preset in **Load More Anything → Overview** or enter you
 Upgrade to [Load More Anything Pro](https://addonmaster.com/load-more-anything/) for:
 
 * Unlimited General and Ajax wrappers
-* Custom Ajax Load More button injection
+* Visual button designer, skeleton loading placeholders, and hybrid scroll
 * Dynamic Browser URL and Page Title sync
 * Infinite Scroll Trigger Offset control
 * 21 additional CSS display types (`grid`, `inline-block`, `table-row`, etc.) & custom button classes
@@ -106,6 +106,25 @@ Browse our [Documentation](https://addonmaster.com/docs-category/load-more-anyth
 10. Load More Table Rows
 
 == Changelog ==
+
+= 3.6.0 – 2026-11-28 =
+* Added an administrator visual selector picker for General and Ajax wrappers.
+* Added native Load More and Infinite Scroll controls in the Query Loop and Product Collection block inspector.
+* Added a Post Grid Master feature preview with install and activation actions on the Overview tab.
+
+= 3.5.0 – 2026-11-28 =
+* Added a Show Less option to General wrappers and a basic Load More Button for the Free Ajax wrapper.
+* Improved lazy-image and Elementor initialization for newly loaded elements.
+
+= 3.4.0 – 2026-11-28 =
+* Removed the frontend jQuery dependency and preserved the existing event callbacks for sites that provide jQuery.
+* Scoped Ajax updates to their Query Loops and handled enhanced Gutenberg pagination.
+* Added display conditions and page-based selector diagnostics to each wrapper.
+
+= 3.3.11 – 2026-11-28 =
+* Added suggested selector presets, wrapper enable and duplicate controls, and optional button placement after a container.
+* Preserved native item display and collapsed the space used by hidden Ajax pagination.
+* Added contextual upgrade controls and a WordPress Playground preview.
 
 = 3.3.10 – 2026-11-27 =
 * Security: Added `ABSPATH` direct-access guards to all PHP files, added `manage_options` capability checks to all admin AJAX handlers, added `wp_unslash()` and deep sanitization for General, Ajax, and Custom CSS settings, and eliminated raw inline script/style injection vectors.

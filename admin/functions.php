@@ -9,6 +9,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+const ALD_GRIDMASTER_PLUGIN  = 'ajax-filter-posts/ajax-filter-posts.php';
+const ALD_GRIDMASTER_LISTING = 'https://wordpress.org/plugins/ajax-filter-posts/';
+
 /**
  * Retrieve legacy pre-3.0 plugin options if still stored in wp_options.
  *
@@ -466,6 +469,8 @@ function ald_add_general_loadmore_wrap( $args ) {
 		</div>
 
 		<div class="ald-wrapper-card__body ald-toggle-wrap" <?php echo empty( $args['expanded'] ) ? 'hidden' : ''; ?>>
+			<?php ald_wrapper_selector_tools( $group, $key, $selector, $thiskey ); ?>
+			<?php do_action( 'ald_wrapper_extra_fields', $group, $key, $selector ); ?>
 			<div class="ald-field-grid">
 				<div class="ald-field">
 					<label for="general_loadmore-btn_selector-<?php echo esc_attr( $key ); ?>"><?php esc_html_e( 'Button Insert Wrapper Selector', 'ajax-load-more-anything' ); ?></label>
@@ -518,6 +523,18 @@ function ald_add_general_loadmore_wrap( $args ) {
 						?>
 					</p>
 				</div>
+
+				<label class="ald-field">
+					<span><?php esc_html_e( 'Show Less / Collapse', 'ajax-load-more-anything' ); ?></span>
+					<select class="ald-select" name="ald_options[general_loadmore][<?php echo esc_attr( $key ); ?>][show_less_enabled]">
+						<option value="no" <?php selected( $selector['show_less_enabled'] ?? 'no', 'no' ); ?>><?php esc_html_e( 'Off', 'ajax-load-more-anything' ); ?></option>
+						<option value="yes" <?php selected( $selector['show_less_enabled'] ?? 'no', 'yes' ); ?>><?php esc_html_e( 'On', 'ajax-load-more-anything' ); ?></option>
+					</select>
+				</label>
+				<label class="ald-field">
+					<span><?php esc_html_e( 'Show Less Button Label', 'ajax-load-more-anything' ); ?></span>
+					<input class="ald-input" type="text" name="ald_options[general_loadmore][<?php echo esc_attr( $key ); ?>][show_less_label]" value="<?php echo esc_attr( $selector['show_less_label'] ?? '' ); ?>" placeholder="<?php esc_attr_e( 'Show Less', 'ajax-load-more-anything' ); ?>" />
+				</label>
 
 				<div class="ald-field">
 					<div class="ald-field__label-row">
@@ -631,7 +648,7 @@ function ald_add_ajax_loadmore_wrap( $args ) {
 	/* translators: %d: Wrapper number. */
 	$default_title            = sprintf( __( 'Ajax Wrapper #%d', 'ajax-load-more-anything' ), $thiskey + 1 );
 	$wrapper_title            = ! empty( $selector['wrapper_title'] ) ? (string) $selector['wrapper_title'] : $default_title;
-	$event_type               = ! empty( $selector['event_type'] ) ? (string) $selector['event_type'] : 'selectors_click';
+	$event_type               = ald_sanitize_ajax_trigger( $selector['event_type'] ?? '' );
 	$custom_button_append     = isset( $selector['custom_button_append'] ) ? (string) $selector['custom_button_append'] : '';
 	$button_trigger_selector  = isset( $selector['button_trigger_selector'] ) ? (string) $selector['button_trigger_selector'] : '';
 	$button_label             = ! empty( $selector['button_label'] ) ? (string) $selector['button_label'] : __( 'Load More', 'ajax-load-more-anything' );
@@ -648,9 +665,6 @@ function ald_add_ajax_loadmore_wrap( $args ) {
 	if ( ! $is_pro ) {
 		$update_browser_url = 'no';
 		$update_page_title  = 'no';
-		if ( 'custom_button' === $event_type ) {
-			$event_type = 'selectors_click';
-		}
 	}
 	$expanded_class = ! empty( $args['expanded'] ) ? ' opened' : '';
 
@@ -658,6 +672,7 @@ function ald_add_ajax_loadmore_wrap( $args ) {
 		'selectors_click' => __( 'Selector Click', 'ajax-load-more-anything' ),
 		'scroll_to_load'  => __( 'Infinite Scroll', 'ajax-load-more-anything' ),
 		'custom_button'   => __( 'Load More Button', 'ajax-load-more-anything' ),
+		'hybrid_scroll'   => __( 'Hybrid Scroll', 'ajax-load-more-anything' ),
 	];
 	$event_badge  = isset( $event_labels[ $event_type ] ) ? $event_labels[ $event_type ] : $event_labels['selectors_click'];
 
@@ -688,16 +703,20 @@ function ald_add_ajax_loadmore_wrap( $args ) {
 		</div>
 
 		<div class="ald-wrapper-card__body ald-toggle-wrap" <?php echo empty( $args['expanded'] ) ? 'hidden' : ''; ?>>
+			<?php ald_wrapper_selector_tools( $group, $key, $selector, $thiskey ); ?>
+			<?php do_action( 'ald_wrapper_extra_fields', $group, $key, $selector ); ?>
 			<div class="ald-field-grid">
 				<div class="ald-field">
 					<div class="ald-field__label-row">
 						<label for="ajax_loadmore-event_type-<?php echo esc_attr( $key ); ?>"><?php esc_html_e( 'Event Trigger Type', 'ajax-load-more-anything' ); ?></label>
-						<?php ald_available_in_pro( 'custom_button' ); ?>
 					</div>
-					<select id="ajax_loadmore-event_type-<?php echo esc_attr( $key ); ?>" data-pro-val="custom_button" class="option-select-lmapro-modal-trigger ald-select ajax_loadmore-event_type" name="ald_options[ajax_loadmore][<?php echo esc_attr( $key ); ?>][event_type]">
+					<select id="ajax_loadmore-event_type-<?php echo esc_attr( $key ); ?>" class="ald-select ajax_loadmore-event_type" name="ald_options[ajax_loadmore][<?php echo esc_attr( $key ); ?>][event_type]">
 						<option value="selectors_click" <?php selected( $event_type, 'selectors_click' ); ?>><?php esc_html_e( 'Selector(s) Click (Ajax Pagination)', 'ajax-load-more-anything' ); ?></option>
 						<option value="scroll_to_load" <?php selected( $event_type, 'scroll_to_load' ); ?>><?php esc_html_e( 'Scroll to Load (Infinite Scroll)', 'ajax-load-more-anything' ); ?></option>
-						<option value="custom_button" <?php selected( $event_type, 'custom_button' ); ?>><?php echo esc_html( __( 'Add Load More Button', 'ajax-load-more-anything' ) . ( $is_pro ? '' : ' ' . __( '(Pro)', 'ajax-load-more-anything' ) ) ); ?></option>
+						<option value="custom_button" <?php selected( $event_type, 'custom_button' ); ?>><?php esc_html_e( 'Add Load More Button', 'ajax-load-more-anything' ); ?></option>
+						<?php if ( ald_supports_hybrid_scroll() ) : ?>
+							<option value="hybrid_scroll" <?php selected( $event_type, 'hybrid_scroll' ); ?>><?php esc_html_e( 'Hybrid Scroll (auto-load, then button)', 'ajax-load-more-anything' ); ?></option>
+						<?php endif; ?>
 					</select>
 				</div>
 
@@ -944,7 +963,7 @@ function ald_get_pro_contexts() {
 	$contexts = [
 		'general'        => [
 			'title'       => __( 'Upgrade to Load More Anything Pro', 'ajax-load-more-anything' ),
-			'description' => __( 'Unlock unlimited General & Ajax wrappers, custom Ajax buttons, browser URL/Title sync, trigger offset, and custom JavaScript.', 'ajax-load-more-anything' ),
+			'description' => __( 'Unlock unlimited wrappers, a visual button designer, hybrid scroll, browser URL and title sync, and advanced integrations.', 'ajax-load-more-anything' ),
 		],
 		'sidebar_card'   => [
 			'title'       => __( 'Compare Free and Pro', 'ajax-load-more-anything' ),
@@ -958,9 +977,9 @@ function ald_get_pro_contexts() {
 			'title'       => __( 'Add Unlimited Ajax Wrappers', 'ajax-load-more-anything' ),
 			'description' => __( 'Configure more than one paginated archive or grid with its own Ajax settings.', 'ajax-load-more-anything' ),
 		],
-		'custom_button'  => [
-			'title'       => __( 'Add an Ajax Load More Button', 'ajax-load-more-anything' ),
-			'description' => __( 'Place a custom button after your content and use your existing pagination link to fetch the next page.', 'ajax-load-more-anything' ),
+		'visual_picker'  => [
+			'title'       => __( 'Use the Visual Picker on Every Wrapper', 'ajax-load-more-anything' ),
+			'description' => __( 'Pick selectors for more wrappers and test the next page from the visual preview.', 'ajax-load-more-anything' ),
 		],
 		'url_sync'       => [
 			'title'       => __( 'Update the Browser URL as Items Load', 'ajax-load-more-anything' ),
@@ -1057,6 +1076,99 @@ function ald_dismiss_review() {
 add_action( 'wp_ajax_ald_dismiss_review', 'ald_dismiss_review' );
 
 /**
+ * Render the Post Grid Master feature preview and available plugin actions.
+ *
+ * @return void
+ */
+function ald_gridmaster_dialog() {
+	$active       = is_plugin_active( ALD_GRIDMASTER_PLUGIN );
+	$installed    = $active || ! is_wp_error( validate_plugin( ALD_GRIDMASTER_PLUGIN ) );
+	$can_activate = current_user_can( 'activate_plugin', ALD_GRIDMASTER_PLUGIN );
+	$can_install  = ! $installed && current_user_can( 'install_plugins' );
+	$install_url  = add_query_arg(
+		[
+			'tab' => 'search',
+			's'   => 'Post Grid Master',
+		],
+		network_admin_url( 'plugin-install.php' )
+	);
+	?>
+	<dialog id="ald-gridmaster-dialog" class="ald-modal-card ald-gridmaster-dialog" aria-labelledby="ald-gridmaster-title" aria-describedby="ald-gridmaster-description">
+		<button type="button" class="ald-modal-close" data-ald-gridmaster-close aria-label="<?php esc_attr_e( 'Close dialog', 'ajax-load-more-anything' ); ?>" autofocus>&times;</button>
+		<div class="ald-gridmaster-intro">
+			<img class="ald-gridmaster-icon" src="<?php echo esc_url( ALD_PLUGIN_ASSETS . '/gridmaster-icon.svg' ); ?>" alt="" width="56" height="56">
+			<div>
+				<h2 id="ald-gridmaster-title"><?php esc_html_e( 'Post Grid Master', 'ajax-load-more-anything' ); ?></h2>
+				<p id="ald-gridmaster-description"><?php esc_html_e( 'Create a searchable resource hub, portfolio, or post archive in WordPress.', 'ajax-load-more-anything' ); ?></p>
+			</div>
+		</div>
+		<div class="ald-modal-body">
+			<ul class="ald-gridmaster-features">
+				<li><span class="dashicons dashicons-layout" aria-hidden="true"></span><?php esc_html_e( 'Design cards visually with Gutenberg blocks', 'ajax-load-more-anything' ); ?></li>
+				<li><span class="dashicons dashicons-filter" aria-hidden="true"></span><?php esc_html_e( 'Add live search and AJAX filters for categories and tags', 'ajax-load-more-anything' ); ?></li>
+				<li><span class="dashicons dashicons-screenoptions" aria-hidden="true"></span><?php esc_html_e( 'Choose grid, list, masonry, or carousel layouts', 'ajax-load-more-anything' ); ?></li>
+			</ul>
+			<div class="ald-gridmaster-actions">
+				<?php if ( ! $active && $can_activate && ( $installed || $can_install ) ) : ?>
+					<button type="button" class="ald-btn ald-gridmaster-btn" data-ald-gridmaster-activate data-nonce="<?php echo esc_attr( wp_create_nonce( 'ald_activate_gridmaster' ) ); ?>" data-install-nonce="<?php echo esc_attr( $can_install ? wp_create_nonce( 'updates' ) : '' ); ?>">
+						<?php
+						echo $installed
+							? esc_html__( 'Activate', 'ajax-load-more-anything' )
+							: esc_html__( 'Install & Activate', 'ajax-load-more-anything' );
+						?>
+					</button>
+				<?php endif; ?>
+				<a class="ald-btn ald-gridmaster-btn" href="<?php echo esc_url( admin_url( 'admin.php?page=gridmaster' ) ); ?>" rel="noopener" data-ald-gridmaster-dashboard <?php echo $active ? '' : 'hidden'; ?>>
+					<?php esc_html_e( 'Open GridMaster', 'ajax-load-more-anything' ); ?>
+					<span class="dashicons dashicons-arrow-right-alt2" aria-hidden="true"></span>
+				</a>
+				<a class="ald-btn ald-btn--secondary" href="<?php echo esc_url( 'https://addonmaster.com/gridmaster/' ); ?>" target="_blank" rel="noopener noreferrer">
+					<?php esc_html_e( 'View Features', 'ajax-load-more-anything' ); ?>
+					<span class="dashicons dashicons-external" aria-hidden="true"></span>
+				</a>
+			</div>
+			<p class="ald-gridmaster-status" role="status"></p>
+			<div class="ald-gridmaster-links">
+				<a href="<?php echo esc_url( ALD_GRIDMASTER_LISTING ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'View on WordPress.org', 'ajax-load-more-anything' ); ?></a>
+				<?php if ( $can_install ) : ?>
+					<a href="<?php echo esc_url( $install_url ); ?>" target="_blank" rel="noopener noreferrer" data-ald-gridmaster-add-plugins hidden><?php esc_html_e( 'Open Add Plugins', 'ajax-load-more-anything' ); ?></a>
+				<?php endif; ?>
+				<?php if ( ! $active && $can_activate ) : ?>
+					<a href="<?php echo esc_url( add_query_arg( 's', 'Post Grid Master', admin_url( 'plugins.php' ) ) ); ?>" target="_blank" rel="noopener noreferrer" data-ald-gridmaster-installed-plugins hidden><?php esc_html_e( 'Open Installed Plugins', 'ajax-load-more-anything' ); ?></a>
+				<?php endif; ?>
+			</div>
+		</div>
+	</dialog>
+	<?php
+}
+
+/**
+ * Activate Post Grid Master for the current site after an explicit admin request.
+ *
+ * @return void
+ */
+function ald_activate_gridmaster() {
+	if ( ! current_user_can( 'manage_options' ) || ! current_user_can( 'activate_plugin', ALD_GRIDMASTER_PLUGIN ) ) {
+		wp_send_json_error( [ 'message' => __( 'You do not have permission to activate Post Grid Master.', 'ajax-load-more-anything' ) ], 403 );
+	}
+
+	$nonce = isset( $_POST['nonce'] ) && is_string( $_POST['nonce'] ) ? sanitize_key( wp_unslash( $_POST['nonce'] ) ) : '';
+	if ( ! wp_verify_nonce( $nonce, 'ald_activate_gridmaster' ) ) {
+		wp_send_json_error( [ 'message' => __( 'Security check failed. Refresh this page and try again.', 'ajax-load-more-anything' ) ], 403 );
+	}
+
+	if ( ! is_plugin_active( ALD_GRIDMASTER_PLUGIN ) ) {
+		$result = activate_plugin( ALD_GRIDMASTER_PLUGIN );
+		if ( is_wp_error( $result ) ) {
+			wp_send_json_error( [ 'message' => wp_strip_all_tags( $result->get_error_message() ) ], 400 );
+		}
+	}
+
+	wp_send_json_success();
+}
+add_action( 'wp_ajax_ald_activate_gridmaster', 'ald_activate_gridmaster' );
+
+/**
  * Render the Free vs Pro comparison modal (scoped to the plugin settings screen only).
  *
  * @return void
@@ -1073,7 +1185,7 @@ function ald_plugin_pro_modal() {
 			<div class="ald-modal-header">
 				<span class="ald-badge ald-badge--pro"><?php esc_html_e( 'Pro Upgrade', 'ajax-load-more-anything' ); ?></span>
 				<h2 id="ald-pro-modal-title"><?php esc_html_e( 'Upgrade to Load More Anything Pro', 'ajax-load-more-anything' ); ?></h2>
-				<p class="ald-pro-modal-description"><?php esc_html_e( 'Unlock unlimited General & Ajax wrappers, custom Ajax buttons, browser URL/Title sync, trigger offset, and custom JavaScript.', 'ajax-load-more-anything' ); ?></p>
+				<p class="ald-pro-modal-description"><?php esc_html_e( 'Unlock unlimited wrappers, a visual button designer, hybrid scroll, browser URL and title sync, and advanced integrations.', 'ajax-load-more-anything' ); ?></p>
 				<a class="ald-btn ald-btn--primary ald-pro-modal-cta" target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( ald_get_pro_url() ); ?>">
 					<?php esc_html_e( 'Upgrade to Pro', 'ajax-load-more-anything' ); ?>
 					<span class="dashicons dashicons-external" aria-hidden="true"></span>

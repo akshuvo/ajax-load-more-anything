@@ -63,8 +63,13 @@ if ( empty( $ald_smoke_cfg['general'] ) || empty( $ald_smoke_cfg['ajax'] ) ) {
 	WP_CLI::error( 'Frontend config failed to hydrate general or ajax wrappers.' );
 }
 
-if ( false === strpos( $ald_smoke_css, '.smoke-list li' ) ) {
-	WP_CLI::error( 'Frontend inline CSS missing expected hidden selector rule.' );
+if ( '.smoke-list{margin:0;}' !== $ald_smoke_css ) {
+	WP_CLI::error( 'Frontend inline CSS must contain only the configured CSS. The runtime hides items after matching both selectors.' );
+}
+
+ajax_load_more_anything()->enqueue_scripts();
+if ( ! wp_script_is( 'ald-scripts', 'enqueued' ) || [] !== wp_scripts()->registered['ald-scripts']->deps ) {
+	WP_CLI::error( 'The frontend script must enqueue without a jQuery dependency.' );
 }
 
 delete_option( 'ald_options' );

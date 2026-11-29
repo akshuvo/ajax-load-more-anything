@@ -914,3 +914,89 @@ msgstr ""
 #: inc/ald-functions.php:545
 msgid "Unable to load more items. Please try again."
 msgstr ""
+
+#: admin/functions.php:1097
+msgid "Close dialog"
+msgstr ""
+
+#: admin/functions.php:1101
+#: admin/Menu.php:278
+msgid "Post Grid Master"
+msgstr ""
+
+#: admin/functions.php:1102
+msgid "Create a searchable resource hub, portfolio, or post archive in WordPress."
+msgstr ""
+
+#: admin/functions.php:1107
+msgid "Design cards visually with Gutenberg blocks"
+msgstr ""
+
+#: admin/functions.php:1108
+msgid "Add live search and AJAX filters for categories and tags"
+msgstr ""
+
+#: admin/functions.php:1109
+msgid "Choose grid, list, masonry, or carousel layouts"
+msgstr ""
+
+#: admin/functions.php:1116
+#: ajax-load-div.php:244
+msgid "Activate"
+msgstr ""
+
+#: admin/functions.php:1117
+msgid "Install & Activate"
+msgstr ""
+
+#: admin/functions.php:1122
+msgid "Open GridMaster"
+msgstr ""
+
+#: admin/functions.php:1126
+msgid "View Features"
+msgstr ""
+
+#: admin/functions.php:1132
+msgid "View on WordPress.org"
+msgstr ""
+
+#: admin/functions.php:1134
+msgid "Open Add Plugins"
+msgstr ""
+
+#: admin/functions.php:1137
+msgid "Open Installed Plugins"
+msgstr ""
+
+#: admin/functions.php:1152
+msgid "You do not have permission to activate Post Grid Master."
+msgstr ""
+
+#: admin/functions.php:1157
+msgid "Security check failed. Refresh this page and try again."
+msgstr ""
+
+#: admin/Menu.php:296
+msgid "Build new post grids with a visual card editor, instant filters, and live search."
+msgstr ""
+
+#: admin/Menu.php:282
+msgid "Explore Post Grid Master"
+msgstr ""
+
+#: ajax-load-div.php:242
+msgid "Installing Post Grid Master…"
+msgstr ""
+
+#: ajax-load-div.php:243
+msgid "Activating Post Grid Master…"
+msgstr ""
+
+#: ajax-load-div.php:245
+msgid "Post Grid Master is active."
+msgstr ""
+
+#: ajax-load-div.php:246
+msgid "Could not complete setup. Try again or continue in WordPress."
+msgstr ""

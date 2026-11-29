@@ -41,12 +41,14 @@
 | Interface | Producer | Consumer | Contract |
 |---|---|---|---|
 | Script handle `ald-scripts` | Free (`ajax-load-div.php:97`) | Pro (`js/lma-pro.min.js` dependency) | Must remain registered/enqueued on frontend |
-| Global `ald_params` | Free (`wp_localize_script`) | Free + Pro frontend JS | `{ nonce, ajaxurl, diagnostics, ald_pro: '1' \| '0' }` |
+| Global `ald_params` | Free (`wp_localize_script`) | Free + Pro frontend JS | `{ nonce, ajaxurl, diagnostics, ald_pro, general, ajax, i18n }` |
 | Global `alda_params` | Free (`wp_localize_script`) | Free admin JS (`assets/admin.js`) | `{ nonce, ajaxurl, ald_pro: '1' \| '0' }` |
-| Global function `lmaIsViewport(el, offset)` | Pro (`js/lma-pro.js`) | Free `scroll_to_load` loop (`inc/ald-functions.php:502`) | Called whenever `ald_params.ald_pro == "1"` |
-| Event `ald_ajax_content_ready` | Free (`$(document).trigger`) | Pro (`js/lma-pro.js`) | Args: `[data, args]`; Pro updates `document.title` when `args.update_page_title == 'yes'` |
-| Event `ald_ajax_content_loaded` | Free (`$(document).trigger`) | External theme/plugin listeners | Args: `data` (raw response HTML) |
-| Event `ald_ajax_content_success` | Free (`$(document).trigger`) | Pro (`js/lma-pro.js`) | Args: `[args]`; Pro triggers `lma-check-ajax-btn-availability` to hide `.ald-ajax-btn` when `button_trigger_selector` is no longer in DOM |
+| Global function `lmaIsViewport(el, offset)` | Pro (`js/lma-pro.js`) | Older Free versions and extensions | Compatibility helper; current Free uses per-wrapper observers |
+| Event `ald_ajax_content_ready` | Free (native and optional jQuery) | Pro (`js/lma-pro.js`) | Args: `[data, args, parsedDoc]`. Pro updates `document.title` when `args.update_page_title == 'yes'` |
+| Event `ald_ajax_content_loaded` | Free (native and optional jQuery) | External theme/plugin listeners | Args: `[data, args]` |
+| Event `ald_ajax_content_success` | Free (native and optional jQuery) | Pro (`js/lma-pro.js`) | Args: `[args, parsedDoc]`. Pro uses the per-wrapper success event for URL sync |
+| Event `ald_ajax_content_error` | Free (native and optional jQuery) | External theme/plugin listeners | Args: `[xhr, 'error', args]`. `xhr` exposes status, statusText, responseText, and getResponseHeader |
+| Event `ald_general_content_loaded` | Free (native and optional jQuery) | External theme/plugin listeners | Args: `[batch, wrapper]`. The native batch is an array of elements. The jQuery batch is a jQuery collection |
 | Event `lma-check-ajax-btn-availability` | Pro (`js/lma-pro.js`) | Pro (`js/lma-pro.js`) | Args: `[args]` |
 
 ### Free vs Pro Feature Boundary
@@ -57,15 +59,15 @@
 | Ajax wrappers | **1** | Unlimited |
 | General `display_type` | `default`, `flex` | +21 CSS display values (`grid`, `inline-block`, `table-row`, etc.) |
 | General `button_classes` | Locked UI field | Appended via `lmag_button_class` (`origin/licenser` 1.2.4+) |
-| Ajax `event_type` | `selectors_click`, `scroll_to_load` | + `custom_button` (injects `.ald-ajax-btn`) |
-| Ajax `trigger_offset` | Locked UI field (defaults to `0`) | Custom px offset via `lmaIsViewport()` |
-| Ajax `update_browser_url` / `update_page_title` | Locked controls with a contextual upgrade dialog | Enabled (`history.pushState` / `document.title`) |
+| Ajax `event_type` | `selectors_click`, `scroll_to_load`, `custom_button` | + `hybrid_scroll` and per-device trigger overrides |
+| Ajax `trigger_offset` | Locked UI field (defaults to `0`) | Custom px observer margin |
+| Ajax `update_browser_url` / `update_page_title` | Locked controls with a contextual upgrade dialog | Enabled (replace or push history, scroll and batch restoration, and title sync) |
 | `custom_css` | Included | Included |
 | `custom_js` | Locked upsell box | Editable CodeMirror textarea + `wp_footer` output |
 
 General and Ajax wrappers support an optional `enabled` value. Missing values behave as `yes`. The value `no` disables frontend execution and keeps the wrapper in settings. General wrappers also accept `button_placement: inside | after`. The default `inside` preserves existing placement, and `after` places `.loadMoreBtn` in a sibling `.ald-btn-wrap`. Pro still contributes classes through `lmag_button_class` and its explicit display types are applied by Free.
 
-Ajax implementation rows accept `insert_after_elements` to insert complete elements as siblings. Existing modes continue processing the matched container's inner HTML. Public Ajax events and their payloads are unchanged.
+Ajax implementation rows accept `insert_after_elements` to insert complete elements as siblings. Existing modes continue processing the matched container's inner HTML. Native `CustomEvent.detail` contains the event argument array. When the site already provides jQuery, Free mirrors the event once with positional arguments. The frontend script handles have no jQuery dependency. Pro still listens to the legacy events when paired with Free 3.3.x.
 
 ---
 
@@ -108,7 +110,11 @@ Verified live against `http://portal-addonmaster.local/wp-json/licenser/v1/publi
   - Skips initializing General wrappers in Elementor preview mode.
   - After Ajax updates the target, Free calls Elementor's frontend handler when available.
 - **WooCommerce & Gutenberg (`README.txt` & Ajax Engine):**
-  - Works via selector-based full-page HTML extraction (`jQuery(selector, data).html()`).
+  - Works via selector-based extraction from the parsed response. ALMA isolates matching block loops and intercepts managed links ahead of the Gutenberg router.
   - Set one pagination handler per loop. Presets cover WooCommerce classic shop and Product Collection and Gutenberg Query Loop. Scope selectors when multiple loops are present.
 - **Appsero Telemetry (WP.org `3.3.9` only — not in GitHub `dev`):**
   - Live WP.org `tags/3.3.9` added `appsero/src/{Client,Insights,License}.php` with hash `7e201c93-ae5f-4a3a-8ead-d1ccf4ad5e30`. Decide explicitly in Phase 1/2 whether to keep Appsero (synced to Git + fixing the `"Post Grid Master"` copy-paste typo in `README.txt` Privacy Policy) or remove it cleanly via `.github/release-removals.json`.
+
+The `ald_general_wrapper_settings` and `ald_ajax_wrapper_settings` filters receive normalized settings and the raw unslashed wrapper. The corresponding `*_wrapper_config` filters receive frontend configuration and the stored wrapper. Pro renders controls via `ald_wrapper_extra_fields` and uses those filters for the validated `pro_features` object. The native `ald_ecosystem_update` event provides `{ nodes, wrapper, root }`. The `ald_ajax_wrappers_ready` and `ald_ajax_wrapper_success` events let Pro manage history against the active wrapper instances.
+
+With Free 3.6.0 the `ald_frontend_assets` action fires when the core script is first enqueued, including when an opted-in block first renders after the normal enqueue hook. Pro registers its dependent assets there and retains the regular WordPress enqueue hook for older Free releases. `ald_params` is localized just before footer scripts print so rendered blocks and regular wrappers share one config.

@@ -340,7 +340,7 @@ function ald_get_active_general_wrappers() {
 	$wrappers = [];
 
 	foreach ( $general_loadmore as $key => $value ) {
-		if ( ! is_array( $value ) || 'no' === ( $value['enabled'] ?? 'yes' ) ) {
+		if ( ! is_array( $value ) || 'no' === ( $value['enabled'] ?? 'yes' ) || ! ald_matches_display_conditions( $value['display_conditions'] ?? [] ) ) {
 			continue;
 		}
 
@@ -369,20 +369,48 @@ function ald_get_active_general_wrappers() {
 			}
 		}
 
-		$wrappers[] = [
-			'key'              => sanitize_key( (string) $key ),
-			'btn_selector'     => $btn_selector,
-			'load_selector'    => $load_selector,
-			'visible_items'    => $visible_items,
-			'load_items'       => $load_items,
-			'button_label'     => ald_button_label( $raw_label ),
-			'display_type'     => $display_type,
-			'button_class'     => $btn_class,
-			'button_placement' => 'after' === ( $value['button_placement'] ?? 'inside' ) ? 'after' : 'inside',
+		$config = [
+			'key'               => sanitize_key( (string) $key ),
+			'btn_selector'      => $btn_selector,
+			'load_selector'     => $load_selector,
+			'visible_items'     => $visible_items,
+			'load_items'        => $load_items,
+			'button_label'      => ald_button_label( $raw_label ),
+			'display_type'      => $display_type,
+			'button_class'      => $btn_class,
+			'button_placement'  => 'after' === ( $value['button_placement'] ?? 'inside' ) ? 'after' : 'inside',
+			'show_less_enabled' => 'yes' === ( $value['show_less_enabled'] ?? '' ),
+			'show_less_label'   => ! empty( $value['show_less_label'] ) ? sanitize_text_field( $value['show_less_label'] ) : __( 'Show Less', 'ajax-load-more-anything' ),
+
 		];
+		$wrappers[] = apply_filters( 'ald_general_wrapper_config', $config, $value );
 	}
 
 	return $wrappers;
+}
+
+/**
+ * Whether the installed Pro release supports hybrid pagination.
+ *
+ * @return bool
+ */
+function ald_supports_hybrid_scroll() {
+	return ald_is_pro() && version_compare( ALD_PRO_PLUGIN_VERSION, '1.4.0', '>=' );
+}
+
+/**
+ * Normalize an Ajax pagination trigger to one available in this installation.
+ *
+ * @param mixed $trigger Saved trigger.
+ * @return string
+ */
+function ald_sanitize_ajax_trigger( $trigger ) {
+	$trigger = is_string( $trigger ) ? sanitize_key( $trigger ) : '';
+	$modes   = [ 'selectors_click', 'scroll_to_load', 'custom_button' ];
+	if ( ald_supports_hybrid_scroll() ) {
+		$modes[] = 'hybrid_scroll';
+	}
+	return in_array( $trigger, $modes, true ) ? $trigger : 'selectors_click';
 }
 
 /**
@@ -400,7 +428,7 @@ function ald_get_active_ajax_wrappers() {
 	$wrappers = [];
 
 	foreach ( $ajax_loadmore as $key => $value ) {
-		if ( ! is_array( $value ) || 'no' === ( $value['enabled'] ?? 'yes' ) ) {
+		if ( ! is_array( $value ) || 'no' === ( $value['enabled'] ?? 'yes' ) || ! ald_matches_display_conditions( $value['display_conditions'] ?? [] ) ) {
 			continue;
 		}
 
@@ -408,19 +436,12 @@ function ald_get_active_ajax_wrappers() {
 			break;
 		}
 
-		$event_type = isset( $value['event_type'] ) ? sanitize_key( $value['event_type'] ) : 'selectors_click';
-		if ( ! in_array( $event_type, [ 'selectors_click', 'scroll_to_load', 'custom_button' ], true ) ) {
-			$event_type = 'selectors_click';
-		}
-
-		if ( ! $is_pro && 'custom_button' === $event_type ) {
-			$event_type = 'selectors_click';
-		}
+		$event_type = ald_sanitize_ajax_trigger( $value['event_type'] ?? '' );
 
 		$custom_button_append    = isset( $value['custom_button_append'] ) ? ald_sanitize_css_selector( $value['custom_button_append'] ) : '';
 		$button_trigger_selector = isset( $value['button_trigger_selector'] ) ? ald_sanitize_css_selector( $value['button_trigger_selector'] ) : '';
 		$click_selector          = isset( $value['click_selector'] ) ? ald_sanitize_css_selector( $value['click_selector'] ) : '';
-		$active_click_selector   = ( $is_pro && 'custom_button' === $event_type ) ? $button_trigger_selector : $click_selector;
+		$active_click_selector   = 'custom_button' === $event_type && '' !== $button_trigger_selector ? $button_trigger_selector : $click_selector;
 
 		if ( '' === $active_click_selector ) {
 			continue;
@@ -449,7 +470,7 @@ function ald_get_active_ajax_wrappers() {
 			];
 		}
 
-		$wrappers[] = [
+		$config     = [
 			'key'                      => sanitize_key( (string) $key ),
 			'event_type'               => $event_type,
 			'custom_button_append'     => $custom_button_append,
@@ -457,6 +478,7 @@ function ald_get_active_ajax_wrappers() {
 			'button_label'             => ald_ajax_button_label( $button_label_raw ),
 			'no_more_text'             => ald_ajax_button_label( $no_more_text_raw ),
 			'click_selector'           => $active_click_selector,
+			'pagination_link_selector' => '' !== $click_selector ? $click_selector : $active_click_selector,
 			'trigger_offset'           => ( $is_pro && isset( $value['trigger_offset'] ) && '' !== $value['trigger_offset'] ) ? absint( $value['trigger_offset'] ) : 0,
 			'hide_selector_wrapper'    => ( isset( $value['hide_selector_wrapper'] ) && 'yes' === $value['hide_selector_wrapper'] ) ? 'yes' : 'no',
 			'wrapper_to_hide'          => isset( $value['wrapper_to_hide'] ) ? ald_sanitize_css_selector( $value['wrapper_to_hide'] ) : '',
@@ -465,6 +487,7 @@ function ald_get_active_ajax_wrappers() {
 			'scroll_to_top'            => ( isset( $value['scroll_to_top'] ) && 'yes' === $value['scroll_to_top'] ) ? 'yes' : 'no',
 			'data_implement_selectors' => $clean_dis,
 		];
+		$wrappers[] = apply_filters( 'ald_ajax_wrapper_config', $config, $value );
 	}
 
 	return $wrappers;
@@ -476,10 +499,11 @@ function ald_get_active_ajax_wrappers() {
  * @return bool
  */
 function ald_has_frontend_config() {
-	$has_config = ! empty( ald_get_active_general_wrappers() )
-		|| ! empty( ald_get_active_ajax_wrappers() )
-		|| '' !== ald_sanitize_custom_css( get_ald_options( 'custom_css', '' ) )
-		|| ( ald_is_pro() && '' !== trim( (string) get_ald_options( 'custom_js', '' ) ) );
+	if ( ald_picker_request() ) {
+		return false;
+	}
+
+	$has_config = ! empty( ald_get_active_general_wrappers() ) || ! empty( ald_get_frontend_ajax_wrappers() );
 
 	return (bool) apply_filters( 'ald_has_frontend_config', $has_config, get_ald_options() );
 }
@@ -506,12 +530,14 @@ function ald_get_frontend_config() {
 		'isElementorPreview' => ald_is_elementor_preview(),
 		'diagnostics'        => current_user_can( 'manage_options' ) ? '1' : '0',
 		'general'            => ald_get_active_general_wrappers(),
-		'ajax'               => ald_get_active_ajax_wrappers(),
+		'ajax'               => ald_get_frontend_ajax_wrappers(),
 		'i18n'               => [
-			'noMoreData'  => __( 'No more items to load', 'ajax-load-more-anything' ),
-			'loading'     => __( 'Loading more items…', 'ajax-load-more-anything' ),
-			'loadedItems' => __( 'Additional items loaded.', 'ajax-load-more-anything' ),
-			'loadError'   => __( 'Unable to load more items. Please try again.', 'ajax-load-more-anything' ),
+			'noMoreData'    => __( 'No more items to load', 'ajax-load-more-anything' ),
+			'loading'       => __( 'Loading more items…', 'ajax-load-more-anything' ),
+			'loadedItems'   => __( 'Additional items loaded.', 'ajax-load-more-anything' ),
+			'loadError'     => __( 'Unable to load more items. Please try again.', 'ajax-load-more-anything' ),
+			'progressTotal' => __( 'Showing {shown} of {total} items', 'ajax-load-more-anything' ),
+			'progressShown' => __( 'Showing {shown} items', 'ajax-load-more-anything' ),
 		],
 	];
 }
@@ -522,7 +548,11 @@ function ald_get_frontend_config() {
  * @return void
  */
 function ald_ajax_laser_loader() {
-	$has_ajax    = ! empty( ald_get_active_ajax_wrappers() );
+	if ( ald_picker_request() ) {
+		return;
+	}
+
+	$has_ajax    = ! empty( ald_get_frontend_ajax_wrappers() );
 	$has_general = ! empty( ald_get_active_general_wrappers() );
 
 	if ( ! $has_ajax && ! $has_general ) {

@@ -67,11 +67,10 @@ class ALD_Menu {
 			}
 		}
 
-		$general_loadmore   = isset( $ald_options['general_loadmore'] ) && is_array( $ald_options['general_loadmore'] ) ? $ald_options['general_loadmore'] : [];
-		$ajax_loadmore      = isset( $ald_options['ajax_loadmore'] ) && is_array( $ald_options['ajax_loadmore'] ) ? $ald_options['ajax_loadmore'] : [];
-		$custom_css         = isset( $ald_options['custom_css'] ) ? (string) $ald_options['custom_css'] : '';
-		$disable_jquery_dep = isset( $ald_options['disable_jquery_dep'] ) ? (string) $ald_options['disable_jquery_dep'] : '';
-		$is_pro             = ald_is_pro();
+		$general_loadmore = isset( $ald_options['general_loadmore'] ) && is_array( $ald_options['general_loadmore'] ) ? $ald_options['general_loadmore'] : [];
+		$ajax_loadmore    = isset( $ald_options['ajax_loadmore'] ) && is_array( $ald_options['ajax_loadmore'] ) ? $ald_options['ajax_loadmore'] : [];
+		$custom_css       = isset( $ald_options['custom_css'] ) ? (string) $ald_options['custom_css'] : '';
+		$is_pro           = ald_is_pro();
 
 		$general_active_count = 0;
 		foreach ( $general_loadmore as $selector ) {
@@ -262,6 +261,30 @@ class ALD_Menu {
 								</div>
 							</div>
 
+							<section class="ald-card ald-gridmaster-promo" aria-labelledby="ald-gridmaster-promo-title">
+								<img
+									class="ald-gridmaster-cover"
+									src="<?php echo esc_url( ALD_PLUGIN_ASSETS . '/gridmaster-banner-772x250.png' ); ?>"
+									srcset="<?php echo esc_url( ALD_PLUGIN_ASSETS . '/gridmaster-banner-772x250.png' ); ?> 772w, <?php echo esc_url( ALD_PLUGIN_ASSETS . '/gridmaster-banner-1544x500.png' ); ?> 1544w"
+									sizes="(min-width: 1025px) min(938px, calc(100vw - 502px)), (min-width: 783px) calc(100vw - 72px), calc(100vw - 36px)"
+									width="772"
+									height="250"
+									decoding="async"
+									alt=""
+								>
+								<div class="ald-gridmaster-promo__body">
+									<img class="ald-gridmaster-icon" src="<?php echo esc_url( ALD_PLUGIN_ASSETS . '/gridmaster-icon.svg' ); ?>" alt="" width="56" height="56">
+									<div class="ald-gridmaster-promo__copy">
+										<h3 id="ald-gridmaster-promo-title"><?php esc_html_e( 'Post Grid Master', 'ajax-load-more-anything' ); ?></h3>
+										<p><?php esc_html_e( 'Build new post grids with a visual card editor, instant filters, and live search.', 'ajax-load-more-anything' ); ?></p>
+									</div>
+									<a class="ald-btn ald-gridmaster-btn" href="<?php echo esc_url( ALD_GRIDMASTER_LISTING ); ?>" data-ald-gridmaster-open aria-haspopup="dialog" aria-controls="ald-gridmaster-dialog">
+										<?php esc_html_e( 'Explore Post Grid Master', 'ajax-load-more-anything' ); ?>
+										<span class="dashicons dashicons-arrow-right-alt2" aria-hidden="true"></span>
+									</a>
+								</div>
+							</section>
+
 							<?php if ( ! empty( $stack_presets ) ) : ?>
 								<div class="ald-card">
 									<h3><?php esc_html_e( 'Presets for Your Site', 'ajax-load-more-anything' ); ?></h3>
@@ -288,14 +311,6 @@ class ALD_Menu {
 										<?php endforeach; ?>
 									<?php endforeach; ?>
 								</div>
-							</div>
-
-							<div class="ald-card">
-								<h3><?php esc_html_e( 'Post Grid Master', 'ajax-load-more-anything' ); ?></h3>
-								<p><?php esc_html_e( 'Building a new filterable post or product grid from scratch? Try our sister plugin Post Grid Master.', 'ajax-load-more-anything' ); ?></p>
-								<a class="ald-btn ald-btn--secondary" target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( 'https://wordpress.org/plugins/ajax-filter-posts/' ); ?>">
-									<?php esc_html_e( 'Explore Post Grid Master', 'ajax-load-more-anything' ); ?>
-								</a>
 							</div>
 
 							<?php ald_review_card(); ?>
@@ -412,20 +427,7 @@ class ALD_Menu {
 							<div class="ald-panel-head">
 								<div>
 									<h2><?php esc_html_e( 'Settings & Custom Code', 'ajax-load-more-anything' ); ?></h2>
-									<p class="ald-panel-desc"><?php esc_html_e( 'Configure script compatibility and add custom CSS or JavaScript.', 'ajax-load-more-anything' ); ?></p>
-								</div>
-							</div>
-
-							<div class="ald-card">
-								<div class="ald-toggle-row">
-									<div>
-										<label class="ald-field-title" for="ald_disable_jquery_dep"><?php esc_html_e( 'Disable jQuery Script Dependency', 'ajax-load-more-anything' ); ?></label>
-										<p class="desc"><?php esc_html_e( 'Enable only if your theme bundles or dequeues WordPress core jQuery in a custom way. Leave unchecked for standard sites.', 'ajax-load-more-anything' ); ?></p>
-									</div>
-									<label class="ald-switch">
-										<input type="checkbox" id="ald_disable_jquery_dep" name="ald_options[disable_jquery_dep]" value="on" <?php checked( $disable_jquery_dep, 'on' ); ?> />
-										<span class="ald-switch__slider" aria-hidden="true"></span>
-									</label>
+									<p class="ald-panel-desc"><?php esc_html_e( 'Add custom code for pages where a Load More Anything wrapper runs.', 'ajax-load-more-anything' ); ?></p>
 								</div>
 							</div>
 
@@ -433,7 +435,7 @@ class ALD_Menu {
 								<div class="ald-card__head">
 									<div>
 										<h3><?php esc_html_e( 'Custom CSS', 'ajax-load-more-anything' ); ?></h3>
-										<p class="desc"><?php esc_html_e( 'Injected cleanly via wp_add_inline_style whenever Load More rules are active.', 'ajax-load-more-anything' ); ?></p>
+										<p class="desc"><?php esc_html_e( 'Applies on pages with an active wrapper.', 'ajax-load-more-anything' ); ?></p>
 									</div>
 								</div>
 								<textarea name="ald_options[custom_css]" class="wfull ald-code-textarea" rows="7" id="ald_options_custom_css"><?php echo esc_textarea( $custom_css ); ?></textarea>
@@ -452,6 +454,7 @@ class ALD_Menu {
 
 			<?php do_action( 'ald_form_end' ); ?>
 			<?php ald_plugin_pro_modal(); ?>
+			<?php ald_gridmaster_dialog(); ?>
 			<div class="ald-toast-stack" id="ald-toast-stack" aria-live="polite" aria-atomic="true"></div>
 		</div>
 		<?php
@@ -504,7 +507,7 @@ class ALD_Menu {
 		$sanitized = [
 			'general_loadmore'   => [],
 			'ajax_loadmore'      => [],
-			'disable_jquery_dep' => ( isset( $options['disable_jquery_dep'] ) && 'on' === $options['disable_jquery_dep'] ) ? 'on' : '',
+			'disable_jquery_dep' => 'on' === ( $options['disable_jquery_dep'] ?? get_ald_options( 'disable_jquery_dep' ) ) ? 'on' : '',
 			'custom_css'         => isset( $options['custom_css'] ) ? ald_sanitize_custom_css( $options['custom_css'] ) : '',
 		];
 
@@ -530,18 +533,22 @@ class ALD_Menu {
 				}
 
 				$sanitized['general_loadmore'][ $clean_key ] = [
-					'wrapper_title'    => isset( $value['wrapper_title'] ) ? sanitize_text_field( $value['wrapper_title'] ) : '',
-					'btn_selector'     => isset( $value['btn_selector'] ) ? ald_sanitize_css_selector( $value['btn_selector'] ) : '',
-					'load_selector'    => isset( $value['load_selector'] ) ? ald_sanitize_css_selector( $value['load_selector'] ) : '',
-					'visible_items'    => isset( $value['visible_items'] ) && '' !== $value['visible_items'] ? (string) absint( $value['visible_items'] ) : '',
-					'load_items'       => isset( $value['load_items'] ) && '' !== $value['load_items'] ? (string) max( 1, absint( $value['load_items'] ) ) : '',
-					'button_label'     => isset( $value['button_label'] ) ? sanitize_text_field( $value['button_label'] ) : '',
-					'display_type'     => isset( $value['display_type'] ) ? ald_sanitize_display_type( $value['display_type'] ) : 'default',
-					'enabled'          => 'no' === ( $value['enabled'] ?? 'yes' ) ? 'no' : 'yes',
-					'button_placement' => 'after' === ( $value['button_placement'] ?? 'inside' ) ? 'after' : 'inside',
-					'button_classes'   => ( $is_pro && isset( $value['button_classes'] ) ) ? ald_sanitize_class_list( $value['button_classes'] ) : '',
+					'wrapper_title'      => isset( $value['wrapper_title'] ) ? sanitize_text_field( $value['wrapper_title'] ) : '',
+					'btn_selector'       => isset( $value['btn_selector'] ) ? ald_sanitize_css_selector( $value['btn_selector'] ) : '',
+					'load_selector'      => isset( $value['load_selector'] ) ? ald_sanitize_css_selector( $value['load_selector'] ) : '',
+					'visible_items'      => isset( $value['visible_items'] ) && '' !== $value['visible_items'] ? (string) absint( $value['visible_items'] ) : '',
+					'load_items'         => isset( $value['load_items'] ) && '' !== $value['load_items'] ? (string) max( 1, absint( $value['load_items'] ) ) : '',
+					'button_label'       => isset( $value['button_label'] ) ? sanitize_text_field( $value['button_label'] ) : '',
+					'display_type'       => isset( $value['display_type'] ) ? ald_sanitize_display_type( $value['display_type'] ) : 'default',
+					'enabled'            => 'no' === ( $value['enabled'] ?? 'yes' ) ? 'no' : 'yes',
+					'display_conditions' => ald_sanitize_display_conditions( $value['display_conditions'] ?? [] ),
+					'button_placement'   => 'after' === ( $value['button_placement'] ?? 'inside' ) ? 'after' : 'inside',
+					'show_less_enabled'  => 'yes' === ( $value['show_less_enabled'] ?? '' ) ? 'yes' : 'no',
+					'show_less_label'    => sanitize_text_field( $value['show_less_label'] ?? '' ),
+					'button_classes'     => ( $is_pro && isset( $value['button_classes'] ) ) ? ald_sanitize_class_list( $value['button_classes'] ) : '',
 				];
 
+				$sanitized['general_loadmore'][ $clean_key ] = apply_filters( 'ald_general_wrapper_settings', $sanitized['general_loadmore'][ $clean_key ], $value );
 				++$general_count;
 			}
 		}
@@ -562,13 +569,7 @@ class ALD_Menu {
 					$clean_key = 'ajax_' . $ajax_count;
 				}
 
-				$event_type = isset( $value['event_type'] ) ? sanitize_key( $value['event_type'] ) : 'selectors_click';
-				if ( ! in_array( $event_type, [ 'selectors_click', 'scroll_to_load', 'custom_button' ], true ) ) {
-					$event_type = 'selectors_click';
-				}
-				if ( ! $is_pro && 'custom_button' === $event_type ) {
-					$event_type = 'selectors_click';
-				}
+				$event_type = ald_sanitize_ajax_trigger( $value['event_type'] ?? '' );
 
 				$clean_dis = [];
 				if ( isset( $value['data_implement_selectors'] ) && is_array( $value['data_implement_selectors'] ) ) {
@@ -596,6 +597,7 @@ class ALD_Menu {
 					'wrapper_title'            => isset( $value['wrapper_title'] ) ? sanitize_text_field( $value['wrapper_title'] ) : '',
 					'event_type'               => $event_type,
 					'enabled'                  => 'no' === ( $value['enabled'] ?? 'yes' ) ? 'no' : 'yes',
+					'display_conditions'       => ald_sanitize_display_conditions( $value['display_conditions'] ?? [] ),
 					'custom_button_append'     => isset( $value['custom_button_append'] ) ? ald_sanitize_css_selector( $value['custom_button_append'] ) : '',
 					'button_trigger_selector'  => isset( $value['button_trigger_selector'] ) ? ald_sanitize_css_selector( $value['button_trigger_selector'] ) : '',
 					'button_label'             => isset( $value['button_label'] ) ? sanitize_text_field( $value['button_label'] ) : '',
@@ -610,6 +612,7 @@ class ALD_Menu {
 					'data_implement_selectors' => $clean_dis,
 				];
 
+				$sanitized['ajax_loadmore'][ $clean_key ] = apply_filters( 'ald_ajax_wrapper_settings', $sanitized['ajax_loadmore'][ $clean_key ], $value );
 				++$ajax_count;
 			}
 		}

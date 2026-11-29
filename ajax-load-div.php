@@ -4,7 +4,7 @@
  * Plugin URI:        https://wordpress.org/plugins/ajax-load-more-anything/
  * Author:            AddonMaster
  * Author URI:        https://addonmaster.com/contact
- * Version:           3.3.10
+ * Version:           3.6.0
  * Requires at least: 5.8
  * Requires PHP:      7.4
  * Description:       A lightweight plugin that lets you add Load More buttons, Ajax pagination, and Infinite Scroll to blog posts, WooCommerce products, comments, lists, tables, or any CSS selector.
@@ -30,7 +30,7 @@ final class Ajax_Load_More_Anything {
 	 *
 	 * @var string
 	 */
-	const VERSION = '3.3.10';
+	const VERSION = '3.6.0';
 
 	/**
 	 * Legacy lowercase plugin version constant retained for backward compatibility.
@@ -47,6 +47,7 @@ final class Ajax_Load_More_Anything {
 
 		add_action( 'plugins_loaded', [ $this, 'plugin_loaded' ] );
 		add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_scripts' ], 999 );
+		add_action( 'wp_print_footer_scripts', [ $this, 'localize_frontend' ], 5 );
 		add_action( 'admin_enqueue_scripts', [ $this, 'admin_scripts' ], 100 );
 
 		register_activation_hook( __FILE__, [ $this, 'plugin_activation' ] );
@@ -99,9 +100,13 @@ final class Ajax_Load_More_Anything {
 	 */
 	public function plugin_loaded() {
 		require_once __DIR__ . '/inc/ald-functions.php';
+		require_once __DIR__ . '/inc/display-conditions.php';
+		require_once __DIR__ . '/inc/visual-picker.php';
+		require_once __DIR__ . '/inc/block-pagination.php';
 
 		if ( is_admin() ) {
 			require_once __DIR__ . '/admin/functions.php';
+			require_once __DIR__ . '/admin/selector-tools.php';
 			require_once __DIR__ . '/admin/Menu.php';
 		}
 	}
@@ -112,13 +117,12 @@ final class Ajax_Load_More_Anything {
 	 * @return void
 	 */
 	public function enqueue_scripts() {
-		$suffix     = ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) ? '' : '.min';
-		$jquery_dep = ( 'on' === get_ald_options( 'disable_jquery_dep' ) ) ? [] : [ 'jquery' ];
+		$suffix = ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) ? '' : '.min';
 
 		wp_register_style( 'ald-styles', ALD_PLUGIN_ASSETS . '/styles' . $suffix . '.css', [], ALD_PLUGIN_VERSION );
-		wp_register_script( 'ald-scripts', ALD_PLUGIN_ASSETS . '/scripts' . $suffix . '.js', $jquery_dep, ALD_PLUGIN_VERSION, true );
+		wp_register_script( 'ald-scripts', ALD_PLUGIN_ASSETS . '/scripts' . $suffix . '.js', [], ALD_PLUGIN_VERSION, true );
 
-		if ( ! ald_has_frontend_config() ) {
+		if ( wp_script_is( 'ald-scripts', 'enqueued' ) || ! ald_has_frontend_config() ) {
 			return;
 		}
 
@@ -130,7 +134,18 @@ final class Ajax_Load_More_Anything {
 		}
 
 		wp_enqueue_script( 'ald-scripts' );
-		wp_localize_script( 'ald-scripts', 'ald_params', ald_get_frontend_config() );
+		do_action( 'ald_frontend_assets' );
+	}
+
+	/**
+	 * Print configuration after template and content blocks have been rendered.
+	 *
+	 * @return void
+	 */
+	public function localize_frontend() {
+		if ( wp_script_is( 'ald-scripts', 'enqueued' ) ) {
+			wp_localize_script( 'ald-scripts', 'ald_params', ald_get_frontend_config() );
+		}
 	}
 
 	/**
@@ -148,8 +163,16 @@ final class Ajax_Load_More_Anything {
 
 		wp_enqueue_style( 'ald-admin-styles', ALD_PLUGIN_ASSETS . '/admin' . $suffix . '.css', [], ALD_PLUGIN_VERSION );
 		wp_enqueue_script( 'ald-admin-scripts', ALD_PLUGIN_ASSETS . '/admin' . $suffix . '.js', [ 'jquery' ], ALD_PLUGIN_VERSION, true );
+		wp_enqueue_script( 'ald-selector-tools', ALD_PLUGIN_ASSETS . '/selector-tools' . $suffix . '.js', [ 'ald-admin-scripts' ], ALD_PLUGIN_VERSION, true );
 
-		$cmcss_settings = [ 'codeEditor' => wp_enqueue_code_editor( [ 'type' => 'text/css' ] ) ];
+		$cmcss_settings = [
+			'codeEditor' => wp_enqueue_code_editor(
+				[
+					'type'    => 'text/css',
+					'csslint' => [ 'known-properties' => false ],
+				]
+			),
+		];
 		$cmjs_settings  = [ 'codeEditor' => wp_enqueue_code_editor( [ 'type' => 'text/javascript' ] ) ];
 
 		wp_localize_script( 'ald-admin-scripts', 'cmcss_settings', $cmcss_settings );
@@ -159,16 +182,45 @@ final class Ajax_Load_More_Anything {
 			'ald-admin-scripts',
 			'alda_params',
 			[
-				'nonce'       => wp_create_nonce( 'ald_nonce' ),
-				'ajaxurl'     => admin_url( 'admin-ajax.php' ),
-				'ald_pro'     => ald_is_pro() ? '1' : '0',
-				'freeLimits'  => [
+				'nonce'           => wp_create_nonce( 'ald_nonce' ),
+				'ajaxurl'         => admin_url( 'admin-ajax.php' ),
+				'ald_pro'         => ald_is_pro() ? '1' : '0',
+				'freeLimits'      => [
 					'general' => 6,
 					'ajax'    => 1,
 				],
-				'proContexts' => ald_get_pro_contexts(),
-				'presets'     => function_exists( 'ald_get_selector_presets' ) ? ald_get_selector_presets() : [],
-				'i18n'        => [
+				'proContexts'     => ald_get_pro_contexts(),
+				'presets'         => function_exists( 'ald_get_selector_presets' ) ? ald_get_selector_presets() : [],
+				'home'            => home_url( '/' ),
+				'previewNonce'    => ald_is_pro() ? wp_create_nonce( 'ald_pro_preview' ) : '',
+				'selectorStrings' => [
+					'invalidUrl'      => __( 'Enter a page URL from this site.', 'ajax-load-more-anything' ),
+					/* translators: %s: CSS selector. */
+					'invalidSelector' => __( 'Invalid CSS selector: %s', 'ajax-load-more-anything' ),
+					/* translators: %d: HTTP status code. */
+					'fetchFailed'     => __( 'The request did not return a page (HTTP %d).', 'ajax-load-more-anything' ),
+					'networkError'    => __( 'The page could not be fetched within 15 seconds from this site.', 'ajax-load-more-anything' ),
+					'testing'         => __( 'Checking selectors…', 'ajax-load-more-anything' ),
+					/* translators: %d: Number of matching elements. */
+					'containers'      => __( 'Button Container: %d matches', 'ajax-load-more-anything' ),
+					/* translators: %d: Number of matching elements. */
+					'items'           => __( 'Repeated Items: %d matches', 'ajax-load-more-anything' ),
+					/* translators: 1: Initially shown items, 2: clicks, 3: batch size. */
+					'batches'         => __( 'Shows %1$d → %2$d clicks of up to %3$d items', 'ajax-load-more-anything' ),
+					'noMatches'       => __( 'One or more selectors matched 0 elements on this page.', 'ajax-load-more-anything' ),
+					/* translators: %d: Number of matching links. */
+					'links'           => __( 'Click/Next Selector: %d links', 'ajax-load-more-anything' ),
+					/* translators: %s: Destination URL. */
+					'nextUrl'         => __( 'Next page: %s', 'ajax-load-more-anything' ),
+					'noNext'          => __( 'No same-site next page URL was found.', 'ajax-load-more-anything' ),
+					/* translators: 1: CSS selector, 2: number of matching elements. */
+					'targetCount'     => __( '%1$s: %2$d target matches', 'ajax-load-more-anything' ),
+					'gridWarning'     => __( 'The target includes a Post Grid Master grid. Use one pagination handler for this grid.', 'ajax-load-more-anything' ),
+					/* translators: 1: CSS selector, 2: number of new items. */
+					'newItems'        => __( '%1$s: %2$d new elements on the next page', 'ajax-load-more-anything' ),
+				],
+
+				'i18n'            => [
 					'saving'          => __( 'Saving…', 'ajax-load-more-anything' ),
 					'saveChanges'     => __( 'Save Changes', 'ajax-load-more-anything' ),
 					'savedSuccess'    => __( 'Settings saved successfully.', 'ajax-load-more-anything' ),
@@ -181,11 +233,17 @@ final class Ajax_Load_More_Anything {
 					'confirmDelete'   => __( 'Remove this wrapper?', 'ajax-load-more-anything' ),
 					'clickEvent'      => __( 'Selector Click', 'ajax-load-more-anything' ),
 					'scrollEvent'     => __( 'Infinite Scroll', 'ajax-load-more-anything' ),
+					'hybridEvent'     => __( 'Hybrid Scroll', 'ajax-load-more-anything' ),
 					'buttonEvent'     => __( 'Load More Button', 'ajax-load-more-anything' ),
 					'untitledWrapper' => __( 'Untitled Wrapper', 'ajax-load-more-anything' ),
 					'enabled'         => __( 'Enabled', 'ajax-load-more-anything' ),
 					'disabled'        => __( 'Disabled', 'ajax-load-more-anything' ),
 					'dismissError'    => __( 'The review card could not be dismissed. Please try again.', 'ajax-load-more-anything' ),
+					'gridInstalling'  => __( 'Installing Post Grid Master…', 'ajax-load-more-anything' ),
+					'gridActivating'  => __( 'Activating Post Grid Master…', 'ajax-load-more-anything' ),
+					'gridActivate'    => __( 'Activate', 'ajax-load-more-anything' ),
+					'gridActive'      => __( 'Post Grid Master is active.', 'ajax-load-more-anything' ),
+					'gridError'       => __( 'Could not complete setup. Try again or continue in WordPress.', 'ajax-load-more-anything' ),
 				],
 			]
 		);

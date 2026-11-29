@@ -160,52 +160,29 @@
 		if (!$card || !$card.length) {
 			return;
 		}
-		var $event = $card.find('.ajax_loadmore-event_type');
-		var eventType = $event.val() || 'selectors_click';
-		$event.data('aldPreviousEvent', eventType);
-		var hideWrapper = $card.find('.ajax_loadmore-hide_selector_wrapper').val() || 'no';
-
-		var $pill = $card.find('.ald-event-pill');
-		if (eventType === 'scroll_to_load') {
-			$pill.text(i18n.scrollEvent || 'Infinite Scroll');
-		} else if (eventType === 'custom_button') {
-			$pill.text(i18n.buttonEvent || 'Load More Button');
-		} else {
-			$pill.text(i18n.clickEvent || 'Selector Click');
-		}
+		var eventType = $card.find('.ajax_loadmore-event_type').val() || 'selectors_click';
+		var hideWrapper = $card.find('.ajax_loadmore-hide_selector_wrapper').val() === 'yes';
+		var modes = [eventType, $card.find('[name$="[desktop_mode]"]').val(), $card.find('[name$="[mobile_mode]"]').val()];
+		var hasScroll = modes.includes('scroll_to_load') || modes.includes('hybrid_scroll');
+		var hasButton = modes.includes('custom_button') || modes.includes('hybrid_scroll');
+		var labels = {
+			scroll_to_load: i18n.scrollEvent || 'Infinite Scroll',
+			custom_button: i18n.buttonEvent || 'Load More Button',
+			hybrid_scroll: i18n.hybridEvent || 'Hybrid Scroll'
+		};
+		$card.find('.ald-event-pill').text(labels[eventType] || i18n.clickEvent || 'Selector Click');
 
 		var show = function (id, visible) {
 			$card.find('[data-id="' + id + '"]').prop('hidden', !visible);
 		};
-
-		if (eventType === 'scroll_to_load') {
-			show('click_selector', true);
-			show('trigger_offset', true);
-			show('hide_selector_wrapper', true);
-			show('wrapper_to_hide', hideWrapper === 'yes');
-			show('custom_button_append', false);
-			show('button_trigger_selector', false);
-			show('button_label_row', false);
-			show('no_more_text_row', false);
-		} else if (eventType === 'custom_button') {
-			show('click_selector', false);
-			show('trigger_offset', false);
-			show('custom_button_append', true);
-			show('button_trigger_selector', true);
-			show('button_label_row', true);
-			show('no_more_text_row', true);
-			show('hide_selector_wrapper', true);
-			show('wrapper_to_hide', hideWrapper === 'yes');
-		} else {
-			show('click_selector', true);
-			show('trigger_offset', false);
-			show('custom_button_append', false);
-			show('button_trigger_selector', false);
-			show('button_label_row', false);
-			show('no_more_text_row', false);
-			show('hide_selector_wrapper', false);
-			show('wrapper_to_hide', false);
-		}
+		show('click_selector', eventType !== 'custom_button' || hasScroll || modes.includes('selectors_click'));
+		show('trigger_offset', hasScroll);
+		show('custom_button_append', hasButton);
+		show('button_trigger_selector', modes.includes('custom_button'));
+		show('button_label_row', hasButton);
+		show('no_more_text_row', hasButton);
+		show('hide_selector_wrapper', hasScroll || hasButton);
+		show('wrapper_to_hide', (hasScroll || hasButton) && hideWrapper);
 	}
 
 	/**
@@ -371,7 +348,7 @@
 		}
 		var $cssField = $('#ald_options_custom_css');
 		if ($cssField.length && window.cmcss_settings && window.cmcss_settings.codeEditor) {
-			cssEditor = window.wp.codeEditor.initialize($cssField, window.cmcss_settings);
+			cssEditor = window.wp.codeEditor.initialize($cssField, window.cmcss_settings.codeEditor);
 			if (cssEditor && cssEditor.codemirror) {
 				cssEditor.codemirror.on('change', function () {
 					setDirtyState(true);
@@ -381,7 +358,7 @@
 
 		var $jsField = $('#ald_options_custom_js');
 		if ($jsField.length && !$jsField.prop('disabled') && window.cmjs_settings && window.cmjs_settings.codeEditor) {
-			jsEditor = window.wp.codeEditor.initialize($jsField, window.cmjs_settings);
+			jsEditor = window.wp.codeEditor.initialize($jsField, window.cmjs_settings.codeEditor);
 			if (jsEditor && jsEditor.codemirror) {
 				jsEditor.codemirror.on('change', function () {
 					setDirtyState(true);
@@ -401,9 +378,13 @@
 
 		addWrapper(group, function ($card) {
 			$source.find(':input[name]').not('.data_implement_selectors_row :input').each(function () {
-				var field = this.name.slice(this.name.lastIndexOf('['));
+				var field = this.name.replace(/^ald_options\[[^\]]+\]\[[^\]]+\]/, '');
 				$card.find(':input[name$="' + field + '"]').val($(this).val());
 			});
+			var condition = $card.find('[data-ald-condition-mode]').get(0);
+			if (condition) {
+				condition.dispatchEvent(new Event('change', { bubbles: true }));
+			}
 			syncWrapperEnabled($card, $source.find('.ald-wrapper-enabled').val() !== 'no');
 
 			if (group === 'ajax') {
@@ -517,6 +498,84 @@
 			});
 		});
 
+		var gridmasterDialog = document.getElementById('ald-gridmaster-dialog');
+		var $gridmaster = $(gridmasterDialog);
+
+		$(document).on('click', '[data-ald-gridmaster-open]', function (e) {
+			if (!gridmasterDialog || typeof gridmasterDialog.showModal !== 'function' || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+				return;
+			}
+			e.preventDefault();
+			this.focus();
+			gridmasterDialog.showModal();
+		});
+
+		$gridmaster.on('click', '[data-ald-gridmaster-close]', function () {
+			gridmasterDialog.close();
+		});
+
+		$gridmaster.on('click', '[data-ald-gridmaster-dashboard]', function () {
+			this.target = $('#ald-save-state').hasClass('is-dirty') ? '_blank' : '_self';
+		});
+
+		$gridmaster.on('click', '[data-ald-gridmaster-activate]', async function () {
+			var $button = $(this);
+			if ($button.attr('aria-disabled') === 'true') {
+				return;
+			}
+
+			var $status = $gridmaster.find('.ald-gridmaster-status');
+			var $dashboard = $gridmaster.find('[data-ald-gridmaster-dashboard]');
+			var $addPlugins = $gridmaster.find('[data-ald-gridmaster-add-plugins]');
+			var $installedPlugins = $gridmaster.find('[data-ald-gridmaster-installed-plugins]');
+			var installNonce = $button.attr('data-install-nonce');
+
+			$button.attr('aria-disabled', 'true');
+			$addPlugins.add($installedPlugins).prop('hidden', true);
+
+			try {
+				if (installNonce) {
+					$status.text(i18n.gridInstalling);
+					var installation = await $.post(params.ajaxurl, {
+						action: 'install-plugin',
+						slug: 'ajax-filter-posts',
+						_ajax_nonce: installNonce
+					}, null, 'json');
+					if (!installation || !installation.success) {
+						throw new Error(i18n.gridError);
+					}
+					installNonce = '';
+					$button.removeAttr('data-install-nonce').text(i18n.gridActivate);
+				}
+
+				$status.text(i18n.gridActivating);
+				var activation = await $.post(params.ajaxurl, {
+					action: 'ald_activate_gridmaster',
+					nonce: $button.attr('data-nonce')
+				}, null, 'json');
+				if (!activation || !activation.success) {
+					throw new Error(i18n.gridError);
+				}
+
+				$status.text(i18n.gridActive);
+				$dashboard.prop('hidden', false);
+				if (gridmasterDialog.open) {
+					if (!$('#ald-save-state').hasClass('is-dirty')) {
+						window.location.assign($dashboard.attr('href'));
+					} else if (document.activeElement === this) {
+						$dashboard.trigger('focus');
+					}
+				}
+				$button.prop('hidden', true);
+			} catch (error) {
+				var response = error.responseJSON;
+				$status.text((response && response.data && response.data.message) || i18n.gridError);
+				(installNonce ? $addPlugins : $installedPlugins).prop('hidden', false);
+			} finally {
+				$button.removeAttr('aria-disabled');
+			}
+		});
+
 		$(document).on('click', '.delete_field', function (e) {
 			e.preventDefault();
 			e.stopPropagation();
@@ -567,21 +626,42 @@
 			}
 		});
 
-		// Scoped conditional visibility per Ajax wrapper card.
-		$(document).on('change', '.ajax_loadmore-event_type, .ajax_loadmore-hide_selector_wrapper', function (e) {
-			var $select = $(this);
-			if ($select.hasClass('option-select-lmapro-modal-trigger') && aldPro === '0' && $select.val() === $select.attr('data-pro-val')) {
-				$select.val($select.data('aldPreviousEvent') || 'selectors_click');
-				e.stopImmediatePropagation();
-				openModal('#ald_go-pro', 'custom_button');
-				return;
+		document.addEventListener('ald-picker-apply', function (event) {
+			var $card = $(event.target);
+			var selections = event.detail;
+			var field = function (name, value) {
+				if (typeof value === 'string') {
+					$card.find('[name$="[' + name + ']"]').val(value).trigger('input');
+				}
+			};
+			if ($card.hasClass('tf_gen_sel_field')) {
+				field('btn_selector', selections.btn_selector);
+				field('load_selector', selections.load_selector);
+				field('button_placement', selections.button_placement);
+			} else if ($card.hasClass('tf_ajax_sel_field') && selections.items_selector && selections.wrapper_to_hide) {
+				field('click_selector', selections.click_selector);
+				field('wrapper_to_hide', selections.wrapper_to_hide);
+				field('button_trigger_selector', selections.click_selector);
+				field('custom_button_append', selections.items_selector);
+				var $body = $card.find('.ald-dis-table tbody');
+				$body.find('.data_implement_selectors_row:not(.disr_empty-row)').remove();
+				appendDisRow($body, {
+					data_selector: selections.items_selector,
+					implement_type: selections.items_mode === 'insert_after_elements' ? 'insert_after_elements' : 'insert_after'
+				});
+				appendDisRow($body, { data_selector: selections.wrapper_to_hide, implement_type: 'replace_data' });
 			}
-			syncAjaxCardVisibility($select.closest('.tf_ajax_sel_field'));
+			setDirtyState(true);
+		});
+
+		// Scoped conditional visibility per Ajax wrapper card.
+		$(document).on('change', '.ajax_loadmore-event_type, .ajax_loadmore-hide_selector_wrapper, [name$="[desktop_mode]"], [name$="[mobile_mode]"]', function () {
+			syncAjaxCardVisibility($(this).closest('.tf_ajax_sel_field'));
 		});
 
 		// Mark form dirty on settings edits (exclude Pro's standalone AJAX license tab).
 		$(document).on('input change', '#ald_option_form input, #ald_option_form select, #ald_option_form textarea', function () {
-			if ($(this).closest('#license-menu').length || ($(this).hasClass('ajax_loadmore-event_type') && aldPro === '0' && $(this).val() === 'custom_button')) {
+			if (!this.name || $(this).closest('#license-menu').length) {
 				return;
 			}
 			setDirtyState(true);

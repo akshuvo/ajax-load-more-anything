@@ -170,3 +170,7 @@
 	margin-bottom: -1px;
 	pointer-events: none;
 }
+
+.ald-show-less {
+	margin-inline-start: .5em;
+}

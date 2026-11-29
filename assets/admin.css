@@ -590,6 +590,67 @@ body.toplevel_page_ald_setting #wpfooter {
 	color: var(--ald-text-secondary);
 }
 
+.ald-gridmaster-promo,
+.ald-gridmaster-dialog {
+	--ald-gridmaster-bg: #f5f3ff;
+	--ald-gridmaster-border: #d8cef7;
+	--ald-gridmaster-accent: #5331a5;
+	--ald-gridmaster-hover: #412282;
+}
+
+.ald-gridmaster-promo {
+	overflow: hidden;
+	padding: 0;
+	border-color: var(--ald-gridmaster-border);
+}
+
+.ald-gridmaster-cover {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.ald-gridmaster-promo__body {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 14px 18px;
+	padding: 16px 20px;
+	background: linear-gradient(105deg, var(--ald-gridmaster-bg), var(--ald-surface) 84%);
+	border-top: 1px solid var(--ald-gridmaster-border);
+}
+
+.ald-gridmaster-icon {
+	flex: none;
+	border-radius: 12px;
+}
+
+.ald-gridmaster-promo__copy {
+	flex: 1 1 185px;
+	min-width: 0;
+}
+
+.ald-gridmaster-promo p {
+	margin: 3px 0 0;
+}
+
+.ald-gridmaster-btn {
+	background: var(--ald-gridmaster-accent);
+	color: #fff;
+	box-shadow: var(--ald-shadow-xs);
+}
+
+.ald-gridmaster-btn:hover,
+.ald-gridmaster-btn:focus {
+	background: var(--ald-gridmaster-hover);
+	color: #fff;
+}
+
+.ald-gridmaster-btn[aria-disabled="true"] {
+	opacity: 0.75;
+	cursor: wait;
+}
+
 .ald-kpi-grid {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1242,6 +1303,94 @@ body.wp-core-ui .ald-app select.ald-select[disabled] {
 	padding: 20px 28px 26px;
 }
 
+.ald-gridmaster-dialog {
+	position: fixed;
+	max-width: min(560px, calc(100% - 32px));
+	padding: 0;
+	border: 0;
+	color: var(--ald-text);
+}
+
+.ald-gridmaster-dialog::backdrop {
+	background: rgba(15, 23, 42, 0.55);
+	backdrop-filter: blur(3px);
+}
+
+.ald-gridmaster-intro {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 26px 58px 24px 24px;
+	background: var(--ald-gridmaster-bg);
+	border-bottom: 1px solid var(--ald-gridmaster-border);
+}
+
+.ald-gridmaster-intro h2 {
+	margin: 0 0 4px;
+	font-size: 22px;
+	line-height: 1.2;
+}
+
+.ald-gridmaster-intro p {
+	margin: 0;
+	color: var(--ald-text-secondary);
+}
+
+.ald-gridmaster-dialog .ald-modal-body {
+	padding: 22px 24px 24px;
+}
+
+.ald-gridmaster-features {
+	display: grid;
+	gap: 12px;
+	margin: 0 0 22px;
+}
+
+.ald-gridmaster-features li {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	margin: 0;
+}
+
+.ald-gridmaster-features .dashicons {
+	flex: none;
+	color: var(--ald-gridmaster-accent);
+}
+
+.ald-gridmaster-actions,
+.ald-gridmaster-links {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 10px 14px;
+}
+
+.ald-gridmaster-status {
+	margin: 12px 0 0;
+	color: var(--ald-text-secondary);
+}
+
+.ald-gridmaster-status:empty {
+	margin: 0;
+}
+
+.ald-gridmaster-links {
+	margin-top: 14px;
+	font-size: 13px;
+}
+
+@media (max-width: 480px) {
+	.ald-gridmaster-promo__body > .ald-btn {
+		width: 100%;
+	}
+
+	.ald-gridmaster-icon {
+		width: 44px;
+		height: 44px;
+	}
+}
+
 .ald-compare-table {
 	width: 100%;
 	border-collapse: collapse;
@@ -1370,4 +1519,39 @@ body.wp-core-ui .ald-app select.ald-select[disabled] {
 	.ald-switch__slider::before {
 		transition: none;
 	}
+}
+
+body.toplevel_page_ald_setting .ald-app .ald-selector-test,
+body.toplevel_page_ald_setting .ald-app .ald-display-conditions {
+	margin: 0 0 16px;
+	padding: 12px 16px 16px;
+}
+
+body.toplevel_page_ald_setting .ald-app .ald-selector-test legend,
+body.toplevel_page_ald_setting .ald-app .ald-display-conditions legend {
+	padding: 0 6px;
+	font-weight: 600;
+}
+
+body.toplevel_page_ald_setting .ald-app .ald-selector-test__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+body.toplevel_page_ald_setting .ald-app .ald-selector-test__actions .ald-select,
+body.toplevel_page_ald_setting .ald-app .ald-selector-test__actions .ald-input {
+	width: auto;
+	max-width: 100%;
+}
+
+body.toplevel_page_ald_setting .ald-app .ald-selector-test__result {
+	margin-top: 12px;
+	overflow-wrap: anywhere;
+}
+
+body.toplevel_page_ald_setting .ald-app .ald-selector-test [hidden],
+body.toplevel_page_ald_setting .ald-app .ald-display-conditions [hidden] {
+	display: none;
 }

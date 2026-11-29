@@ -122,3 +122,26 @@ php -d mysqli.default_socket="$HOME/Library/Application Support/Local/run/T9DCTD
 - The LocalWP Chromium suite ran with `/bin/bash /tmp/ald-sprint1-qa/run.sh`. It checked Free alone and Free with Pro, both with the site's existing stack. Both passed the admin controls, preset application, save and reload, native display, fail-open behavior, administrator diagnostics, and two successive zero-gap infinite-scroll loads. The Pro suite also checked custom class and display overrides, the custom Ajax button, URL and title updates, and Back navigation. The Free suite checked contextual Pro locks and review card eligibility, dismissal, and nonce handling. The WordPress Blog Archive preset in Storefront and the Astra preset each loaded three pages with one pagination wrapper throughout. LocalWP restored the original theme, plugins, and settings and removed the temporary user and test content.
 - The checked Blueprint passed the official WordPress Playground JSON schema. The seed and showcase ran on LocalWP and in WordPress Playground using `/bin/bash /tmp/ald-sprint1-qa/playground-test.sh`. The Playground run installed the checked local ZIP in place of the published plugin, then exercised four, eight, and twelve Ajax posts, the table row counter, and the 20-comment thread.
 - The AddonMaster contact page returned HTTP 200. The proposed demo index returned HTTP 404, so the listing points readers to the WordPress.org Live Preview when available. The public Preview toggle, licensing, and the frontend output of the other builder and theme presets were outside this verification.
+
+### Settings & Custom Code follow-up (2026-11-28)
+
+LocalWP reproduced the reported CSS error with `.demo-grid { gap: 12px; }`: the editor was using JavaScript mode because the per-instance configuration was passed one level too deep. After the fix, the same saved rule opened in CSS mode without a marker, and Pro's editor stayed in JavaScript mode. A legacy CSSLint check accepted `gap` and `row-gap` while still flagging a missing colon.
+
+The temporary test command `/bin/bash /tmp/ald-editor-qa/run.sh` verified the switch and editor save/reload in Free alone and Free + Pro. It verified the WordPress script registration with the switch on and off, then tested a normal, missing, and delayed jQuery load in Chromium. With jQuery provided later in the page load, Pro updated the title and URL and hid its custom Ajax button on the final page. With no jQuery, the original content and pagination stayed visible. The original settings were restored.
+
+Ran `php -l ajax-load-div.php` and `php -l admin/Menu.php` in Free, `node --check` on `assets/admin.js` and `assets/admin.min.js` in Free and `js/lma-pro.js` and `js/lma-pro.min.js` in Pro, and `"$HOME/.config/composer/vendor/bin/phpcs" --report=summary` in both repositories. The release test and WordPress Plugin Check commands above were also rerun.
+
+## Post Grid Master promotion verification (2026-11-29)
+
+- `/bin/bash /tmp/ald-gridmaster-qa/run-live.sh` tested Free alone and Free + Pro at `http://grid-master.local/`. Chromium checked the desktop and mobile artwork, dialog keyboard focus, feature links, active and inactive plugin states, activation permissions and nonce handling, fallback after a simulated activation failure, and retention of unsaved edits. The tests restored the site's plugin state and removed the temporary users.
+- `/bin/bash /tmp/ald-gridmaster-qa/run-fresh.sh` tested the release ZIP on a disposable WordPress site. A simulated filesystem failure exposed the Add Plugins fallback. Retrying downloaded and installed the public WordPress.org package, activated it, and opened the GridMaster dashboard.
+- PHP and JavaScript syntax checks passed. WPCS and all 18 release tests passed. The ZIP contains all three artwork files and its packaged PHP passed linting. Plugin Check used the command under Sprint 1 verification and reported the existing Appsero, repository metadata, and readme title findings. Multisite and real filesystem credential entry were outside these runs.
+
+```sh
+find . -type f -name '*.php' -not -path './.git/*' -exec php -l {} \;
+find assets -type f -name '*.js' -exec node --check {} \;
+"$HOME/.config/composer/vendor/bin/phpcs" --standard=phpcs.xml --report=summary
+python3 -B -m unittest discover -s tests -p 'test_release.py' -v
+python3 -B scripts/release.py build --output /tmp/ald-gridmaster-qa/release --allow-untracked
+python3 -B scripts/lint_package.py /tmp/ald-gridmaster-qa/release/ajax-load-more-anything
+```
